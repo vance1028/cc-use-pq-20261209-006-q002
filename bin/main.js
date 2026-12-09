@@ -19,7 +19,7 @@ const navigation = [
   '  show --shelf DIR --report DIGEST',
   '  timeline --shelf DIR --report DIGEST [--start N] [--end N] [--after N] [--limit N] [--focus NAME] [--details]',
   '  locate --shelf DIR --report DIGEST --tick N [--radius N]',
-  '  handover --shelf DIR --report DIGEST [--start N] [--end N]',
+  '  handover --shelf DIR --report DIGEST [--start N] [--end N] [--session ID]',
   '  compare --shelf DIR --base DIGEST --trial DIGEST',
   '  verify --shelf DIR --report DIGEST --receipt FILE [--image FILE --scenario FILE]',
 ].join('\n');
@@ -31,7 +31,7 @@ const entries = {
   show: { required: ['shelf', 'report'] },
   timeline: { required: ['shelf', 'report'], optional: ['start', 'end', 'after', 'limit', 'focus'], flags: ['details'] },
   locate: { required: ['shelf', 'report', 'tick'], optional: ['radius'] },
-  handover: { required: ['shelf', 'report'], optional: ['start', 'end'] },
+  handover: { required: ['shelf', 'report'], optional: ['start', 'end', 'session'] },
   compare: { required: ['shelf', 'base', 'trial'] },
   verify: { required: ['shelf', 'report', 'receipt'], optional: ['image', 'scenario'] },
 };
@@ -114,7 +114,10 @@ export async function runCli(input) {
         focus: options.focus, details: options.details,
       });
     case 'handover':
-      return handover(report, { start: nonnegative(options.start, 'start'), end: nonnegative(options.end, 'end') });
+      return handover(report, {
+        start: nonnegative(options.start, 'start'), end: nonnegative(options.end, 'end'),
+        session: options.session,
+      });
     case 'locate':
       return locate(report, nonnegative(options.tick, 'tick'), nonnegative(options.radius, 'radius'));
   }

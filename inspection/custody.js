@@ -13,7 +13,8 @@ function validDigest(value) {
 export function verifyReport(report, expected) {
   need(report && report.schema === 1
     && validDigest(report.digest) && validDigest(report.scenario?.digest) && validDigest(report.artifact?.digest)
-    && Array.isArray(report.records) && report.records.length === report.scenario.frameCount,
+    && Array.isArray(report.records) && report.records.length === report.scenario.frameCount
+    && (report.scenario.sessions === undefined || Array.isArray(report.scenario.sessions)),
   'RECORD_FORMAT', '档案报告头或记录数量不符合格式');
   const { digest, ...body } = report;
   need(identity(body) === digest && (expected === undefined || digest === expected),

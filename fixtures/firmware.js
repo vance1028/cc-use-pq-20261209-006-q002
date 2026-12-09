@@ -139,11 +139,34 @@ export const demonstration = scene('evening-opening', [
   { tick: 15, radio: true, bulletin: { status: 'open', revision: 8, expires: 40 } },
 ]);
 
+// 周末工况：周五夜滑跨自然日进入周六凌晨，第二班收到周六日场初版公告。
+// 本地分钟钟：第 0 天 18:00 = 1080，第 1 天 00:30 = 1470，第 1 天 08:00 = 1920。
+export const weekend = {
+  schema: 2,
+  station: 'training-slope',
+  name: 'friday-night-weekend',
+  sessions: [
+    { id: 'friday-night', opens: { day: 0, minute: 1080 }, closes: { day: 1, minute: 120 } },
+    { id: 'saturday-day', opens: { day: 1, minute: 480 }, closes: { day: 1, minute: 1020 } },
+  ],
+  frames: [
+    { tick: 1080, bulletin: { session: 'friday-night', revision: 7, status: 'night', expires: 1560 } },
+    { tick: 1380, manual: true },
+    { tick: 1470, bulletin: { session: 'saturday-day', revision: 1, status: 'open', expires: 2460 } },
+    { tick: 1500, manual: false },
+    { tick: 1560 },
+    { tick: 1920 },
+    { tick: 1921, bulletin: { session: 'saturday-day', revision: 8, status: 'open', expires: 2460 } },
+    { tick: 2000 },
+  ],
+};
+
 export async function writeFixtures(directory) {
   await mkdir(directory, { recursive: true });
   await Promise.all([
     writeFile(join(directory, 'retained.wasm'), firmware()),
     writeFile(join(directory, 'volatile.wasm'), firmware('volatile')),
     writeFile(join(directory, 'evening.json'), JSON.stringify(demonstration, null, 2)),
+    writeFile(join(directory, 'weekend.json'), JSON.stringify(weekend, null, 2)),
   ]);
 }

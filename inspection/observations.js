@@ -31,6 +31,11 @@ function tracesFor(row, rule) {
     const read = row.bus.findIndex(event => event.type === 'read' && event.port === PORT.manual);
     clues.push(read >= 0 ? { code: 'manual-read', activity: read } : { code: 'manual-unread' });
   }
+  const scope = rule.bulletin.disposition;
+  if (scope === 'ambiguous-scope') clues.push({ code: 'scope-undetermined', candidates: rule.bulletin.candidates });
+  if (scope === 'no-serving-session') clues.push({ code: 'no-serving-session' });
+  if (scope === 'preview') clues.push({ code: 'next-session-preview', session: rule.bulletin.session });
+  if (scope === 'session-ended') clues.push({ code: 'session-already-ended', session: rule.bulletin.session });
   for (const [activity, event] of row.bus.entries()) {
     if (event.type === 'save' && !event.accepted) {
       clues.push({ code: 'flash-write-refused', slot: event.slot, activity });
@@ -67,15 +72,21 @@ function difference(before, after) {
 
 function obligationAt(rule, row, index, stop) {
   const focus = focusOf(row, rule);
+  const expectation = {
+    status: rule.status,
+    revision: rule.revision,
+    reason: rule.reason,
+    bulletin: rule.bulletin,
+  };
+  if (rule.serving) {
+    expectation.serving = rule.serving;
+    expectation.session = rule.session;
+  }
+  if (rule.contenders) expectation.contenders = rule.contenders;
   return {
     index,
     tick: rule.tick,
-    expectation: {
-      status: rule.status,
-      revision: rule.revision,
-      reason: rule.reason,
-      bulletin: rule.bulletin,
-    },
+    expectation,
     focus,
     observed: row?.screenAfter ?? null,
     attempted: row?.requests.at(-1) ?? null,
@@ -128,7 +139,11 @@ export function inspectRun(image, scenario, run) {
   });
   const body = {
     schema: 1,
-    scenario: { name: scenario.name, station: scenario.station, digest: scenario.digest, frameCount: scenario.frames.length },
+    scenario: {
+      name: scenario.name, station: scenario.station, digest: scenario.digest,
+      frameCount: scenario.frames.length,
+      ...(scenario.sessions ? { sessions: scenario.sessions } : {}),
+    },
     artifact: { build: image.metadata.build, digest: image.digest, abi: image.metadata.abi, window: image.metadata.window },
     stopped: run.stop,
     summary: summaryOf(records),
